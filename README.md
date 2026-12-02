@@ -40,6 +40,8 @@ manudev-cms-core/
 
 ## Instalar (una sola vez)
 
+📄 **Documentación de la API:** [PDF](docs/Especificacion_API_CMS_v2.pdf) · [Markdown](docs/Especificacion_API_CMS_v2.md)
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

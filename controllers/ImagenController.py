@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, UploadFile
 
 from config.seguridad import verificar_token
-from models.Blog import Imagen
+from models.Imagen import Imagen
 from services.ImagenService import ImagenService
 
 router = APIRouter(prefix="/api/v1/uploads", tags=["Imágenes"], dependencies=[Depends(verificar_token)])

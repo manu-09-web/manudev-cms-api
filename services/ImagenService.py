@@ -1,7 +1,7 @@
 import re
 
 from config.errores import ErrorAPI
-from models.Blog import Imagen
+from models.Imagen import Imagen
 from repositories.ImagenRepository import ImagenRepository
 
 TIPOS_PERMITIDOS = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"}

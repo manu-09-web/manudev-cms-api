@@ -76,7 +76,7 @@ class DocumentoService:
         return doc
 
     def _plantilla_compatible(self, template_id: str, content_type: str) -> Plantilla:
-        plantilla = self.plantillas.repositorio.obtener(template_id) if es_uuid(template_id) else None
+        plantilla = self.plantillas.buscar(template_id)
         if plantilla is None:
             raise ErrorAPI(422, "plantilla_no_encontrada", f"No existe la plantilla '{template_id}'.")
         if plantilla.target_type.value != content_type:
@@ -160,7 +160,7 @@ class DocumentoService:
         slug, n = f"{original.slug}-copia", 2
         while self.repositorio.obtener_por_slug(slug):
             slug, n = f"{original.slug}-copia-{n}", n + 1
-        plantilla = self.plantillas.repositorio.obtener(original.template_id)
+        plantilla = self.plantillas.buscar(original.template_id)
         if plantilla is None:
             raise ErrorAPI(422, "plantilla_no_encontrada",
                            "La plantilla del original ya no existe; crea el documento con otra plantilla.")

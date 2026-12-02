@@ -8,43 +8,33 @@ borrador → revisión → publicado → archivado. Al publicar manda el documen
 |---|---|---|
 | 8080 | `dev-cms-token` (variable `CMS_TOKEN`) | PostgreSQL (variable `DATABASE_URL`) |
 
+Cada petición recorre las capas en orden: **controller → service → repository**, y todas comparten los **models**.
+
+| Capa | Qué hace | Qué NO hace |
+|---|---|---|
+| `controllers/` | Recibe la petición HTTP, llama al service y arma la respuesta | Reglas, SQL |
+| `services/` | Valida y aplica las reglas e invariantes de la especificación | HTTP, SQL |
+| `repositories/` | Lee y escribe en la fuente de datos (PostgreSQL u otra API) | Reglas |
+| `models/` | Cómo son los datos, un archivo por entidad | Lógica |
+| `config/` | Lo común: conexión, errores, sesión, variables de entorno | — |
+
 ```
 manudev-cms-core/
-├── main.py                         ← arma la app, conecta la BD y los controllers
-├── controllers/                    ← reciben la petición HTTP y responden
-│   ├── PlantillaController.py      ← rutas 1–4
-│   ├── DocumentoController.py      ← rutas 5, 6, 7, 13 (+ listar)
-│   ├── RevisionController.py       ← rutas 9 y 10
-│   ├── PublicacionController.py    ← rutas 11 y 12
-│   ├── MetricasController.py       ← ruta 14
-│   ├── VistaPreviaController.py    ← ruta 8 (WebSocket)
-│   └── DisponibilidadController.py
-├── services/                       ← reglas e invariantes de la especificación
-│   ├── PlantillaService.py
-│   ├── DocumentoService.py
-│   ├── RevisionService.py          ← incluye el revisor local
-│   ├── PublicacionService.py
-│   ├── MetricasService.py
-│   ├── VistaPreviaService.py       ← bloques → HTML
-│   └── IdempotenciaService.py      ← Idempotency-Key
-├── repositories/                   ← acceso a los datos
-│   ├── PlantillaRepository.py      ← PostgreSQL
-│   ├── DocumentoRepository.py      ← PostgreSQL
-│   ├── IdempotenciaRepository.py   ← PostgreSQL
-│   ├── GeneradorRepository.py      ← API del Generador
-│   ├── MetricasRepository.py       ← API de Métricas
-│   └── RevisorRepository.py        ← agente revisor externo (opcional)
-├── models/                         ← cómo son los datos
-│   ├── Plantilla.py
-│   ├── Documento.py
-│   └── Metricas.py
-├── config/                         ← lo que usan varias capas
-│   ├── ajustes.py                  ← variables del .env
-│   ├── basedatos.py                ← conexión a PostgreSQL
-│   ├── errores.py                  ← formato {"error": {"codigo", "mensaje"}}
-│   ├── seguridad.py                ← token Bearer
-│   └── ids.py                      ← UUIDv7 y fecha actual
-├── db/esquema.sql                  ← tablas (se crean solas al arrancar)
+├── main.py                       ← arma la app y conecta los controllers
+├── controllers/   services/   repositories/   models/
+│   Plantilla      Plantilla   Plantilla       Plantilla
+│   Documento      Documento   Documento       Documento
+│   Revision       Revision    Revisor         Revision
+│   Publicacion    Publicacion Generador       Construccion
+│   Blog           Blog, Tema  Blog            Blog
+│   Metricas       Metricas    Metricas        Metricas
+│   Imagen         Imagen      Imagen          Imagen
+│   VistaPrevia    VistaPrevia —               VistaPrevia
+│   Auth           Auth        Usuario         Usuario
+│   Disponibilidad Disponib.   Disponibilidad  Disponibilidad
+│   —              Idempotencia Idempotencia   —
+├── config/        ajustes, basedatos, errores, respuestas, seguridad, ids
+├── db/esquema.sql ← tablas (se crean solas al arrancar)
 └── pruebas/  +  pruebas-curl.txt
 ```
 

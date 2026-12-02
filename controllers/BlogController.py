@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
 
 from config.seguridad import verificar_token
-from models.Blog import AjustesBlog, Construccion
+from models.Blog import AjustesBlog
+from models.Construccion import Construccion
 from services import TemaService
 from services.BlogService import BlogService
 from services.MetricasService import MetricasService

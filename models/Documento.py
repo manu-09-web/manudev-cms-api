@@ -4,6 +4,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from models.Plantilla import TipoDestino
+from models.Revision import Revision
 
 FORMATO_SLUG = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 
@@ -38,12 +39,6 @@ class BloqueEntrada(BaseModel):
 
 class Bloque(BloqueEntrada):
     block_id: str
-
-
-class Revision(BaseModel):
-    report_id: str
-    findings: list[dict]
-    audited_at: datetime
 
 
 class DocumentoNuevo(BaseModel):
@@ -134,13 +129,6 @@ class RevisionSolicitada(BaseModel):
     document_id: str
     status: EstadoDocumento
     latest_review: Revision | None
-
-
-class DictamenRevisor(BaseModel):
-    """Lo que manda el agente revisor a la ruta de callback."""
-    report_id: str = Field(min_length=1)
-    findings: list[dict]
-    audited_at: datetime
 
 
 class DictamenRecibido(BaseModel):

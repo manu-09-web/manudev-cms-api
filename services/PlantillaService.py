@@ -18,6 +18,10 @@ class PlantillaService:
     def __init__(self, repositorio: PlantillaRepository | None = None):
         self.repositorio = repositorio or PlantillaRepository()
 
+    def buscar(self, template_id: str) -> Plantilla | None:
+        """Como obtener, pero regresa None en lugar de error si no existe."""
+        return self.repositorio.obtener(template_id) if es_uuid(template_id) else None
+
     def obtener(self, template_id: str) -> Plantilla:
         plantilla = self.repositorio.obtener(template_id) if es_uuid(template_id) else None
         if plantilla is None:

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
 
+from config.respuestas import responder
 from config.seguridad import verificar_token
 from models.Documento import (Documento, DocumentoCambios, DocumentoCreado, DocumentoEditado, DocumentoNuevo,
                               EstadoDocumento, ListaDeDocumentos)
@@ -18,7 +19,7 @@ def crear_documento(datos: DocumentoNuevo, idempotency_key: str | None = Header(
     def accion():
         doc = servicio.crear(datos)
         return 201, DocumentoCreado(**doc.model_dump()).model_dump(mode="json")
-    return idempotencia.ejecutar(idempotency_key, "POST /documents", datos.model_dump(mode="json"), 24, accion)
+    return responder(*idempotencia.ejecutar(idempotency_key, "POST /documents", datos.model_dump(mode="json"), 24, accion))
 
 
 @router.get("", response_model=ListaDeDocumentos, summary="Listar documentos (extra para la consola)")

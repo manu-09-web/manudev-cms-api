@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Header, Response
 
+from config.respuestas import responder
 from config.seguridad import verificar_token
 from models.Plantilla import (ListaDePlantillas, PeticionCss, PlantillaActualizada, PlantillaCambios,
                               PlantillaCreada, PlantillaEliminada, PlantillaNueva, Preset, TipoDestino)
@@ -33,7 +34,7 @@ def crear_plantilla(datos: PlantillaNueva, idempotency_key: str | None = Header(
     def accion():
         plantilla = servicio.crear(datos)
         return 201, PlantillaCreada(**plantilla.model_dump()).model_dump(mode="json")
-    return idempotencia.ejecutar(idempotency_key, "POST /templates", datos.model_dump(mode="json"), 24, accion)
+    return responder(*idempotencia.ejecutar(idempotency_key, "POST /templates", datos.model_dump(mode="json"), 24, accion))
 
 
 @router.get("", response_model=ListaDePlantillas, summary="2. Listar plantillas (paginación por cursor)")

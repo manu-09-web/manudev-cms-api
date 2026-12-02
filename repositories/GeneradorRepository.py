@@ -3,7 +3,7 @@ import httpx
 
 from config.ajustes import GENERADOR_TOKEN, GENERADOR_URL, TIEMPO_GENERADOR
 from config.errores import ErrorAPI
-from models.Blog import Construccion
+from models.Construccion import Construccion
 
 
 class GeneradorRepository:

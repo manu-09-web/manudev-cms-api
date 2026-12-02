@@ -4,28 +4,17 @@ que es la que usa el panel porque Vercel no mantiene conexiones WebSocket abiert
 import asyncio
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from config.errores import ErrorAPI
 from config.ids import ahora, nuevo_id
 from config.seguridad import token_valido, verificar_token
-from models.Documento import BloqueEntrada
+from models.VistaPrevia import PeticionVistaPrevia, VistaPrevia
 from services.DocumentoService import DocumentoService, preparar_bloques
 from services.VistaPreviaService import aplicar_cambios, renderizar, renderizar_bloques, se_puede_editar
 
 router = APIRouter(prefix="/api/v1/documents", tags=["Vista previa"])
 documentos = DocumentoService()
-
-
-class PeticionVistaPrevia(BaseModel):
-    title: str = Field(default="", max_length=200)
-    canvas_blocks: list[BloqueEntrada] = Field(default_factory=list)
-
-
-class VistaPrevia(BaseModel):
-    rendered_preview_payload: str
-    sync_timestamp: str
 
 
 @router.post("/preview", response_model=VistaPrevia, dependencies=[Depends(verificar_token)],

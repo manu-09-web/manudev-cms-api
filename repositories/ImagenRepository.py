@@ -3,7 +3,7 @@ import httpx
 
 from config.ajustes import BLOB_READ_WRITE_TOKEN
 from config.errores import ErrorAPI
-from models.Blog import Imagen
+from models.Imagen import Imagen
 
 
 class ImagenRepository:

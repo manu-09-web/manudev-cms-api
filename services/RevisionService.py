@@ -3,7 +3,8 @@ import re
 from config.ajustes import CMS_URL_PUBLICA
 from config.errores import ErrorAPI
 from config.ids import ahora, nuevo_id
-from models.Documento import Bloque, DictamenRevisor, Documento, EstadoDocumento, Revision, TipoBloque
+from models.Documento import Bloque, Documento, EstadoDocumento, TipoBloque
+from models.Revision import DictamenRevisor, Revision
 from repositories.DocumentoRepository import DocumentoRepository
 from repositories.RevisorRepository import RevisorRepository
 from services.DocumentoService import DocumentoService

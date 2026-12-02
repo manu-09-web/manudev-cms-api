@@ -1,6 +1,7 @@
 from config.errores import ErrorAPI
 from config.ids import es_uuid
-from models.Blog import AjustesBlog, Construccion
+from models.Blog import AjustesBlog
+from models.Construccion import Construccion
 from repositories.BlogRepository import BlogRepository
 from repositories.GeneradorRepository import GeneradorRepository
 from repositories.PlantillaRepository import PlantillaRepository

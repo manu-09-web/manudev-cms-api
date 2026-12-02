@@ -1,0 +1,12 @@
+{
+  "title": "Mi primera app con Kotlin y Compose",
+  "slug": "kotlin-compose",
+  "content_type": "DEV_BLOG",
+  "template_id": "01a23436-43ec-7671-96b0-f4be339ee398",
+  "metadata_values": {"reading_time": 5, "tags": ["kotlin", "android"]},
+  "canvas_blocks": [
+    {"block_type": "HEADING", "order_index": 1, "content_payload": {"text": "Por que Compose", "level": 2}},
+    {"block_type": "PARAGRAPH", "order_index": 2, "content_payload": {"text": "En la materia de moviles hice mi primera app."}},
+    {"block_type": "CODE", "order_index": 3, "content_payload": {"code": "@Composable\nfun Saludo() { Text(\"Hola\") }", "language": "kotlin"}}
+  ]
+}

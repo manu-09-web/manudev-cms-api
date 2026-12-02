@@ -1,0 +1,39 @@
+CMS Core de manu.dev - pruebas con curl (en PowerShell usar curl.exe)
+Correr dentro de esta carpeta. CMS en el 8080; para publicar, el Generador en el 8001; para métricas, Métricas en el 8002.
+
+1. Disponibilidad (sin token)
+curl.exe -i http://localhost:8080/api/v1/disponibilidad
+
+2. Crear plantilla (copia el template_id que regresa)
+curl.exe -i -X POST http://localhost:8080/api/v1/templates -H "Authorization: Bearer dev-cms-token" -H "Content-Type: application/json" -H "Idempotency-Key: plantilla-001" --data "@pruebas/plantilla.json"
+
+3. Listar plantillas
+curl.exe -i http://localhost:8080/api/v1/templates -H "Authorization: Bearer dev-cms-token"
+
+4. Crear documento (antes pon el template_id en pruebas/documento.json; copia el document_id que regresa)
+curl.exe -i -X POST http://localhost:8080/api/v1/documents -H "Authorization: Bearer dev-cms-token" -H "Content-Type: application/json" --data "@pruebas/documento.json"
+
+5. Ver el documento
+curl.exe -i http://localhost:8080/api/v1/documents/DOCUMENT_ID -H "Authorization: Bearer dev-cms-token"
+
+6. Mandarlo a revisión (sale EN_REVISION con las observaciones)
+curl.exe -i -X POST http://localhost:8080/api/v1/documents/DOCUMENT_ID/submit-review -H "Authorization: Bearer dev-cms-token"
+
+7. Publicar (manda la instantánea al Generador)
+curl.exe -i -X POST http://localhost:8080/api/v1/documents/DOCUMENT_ID/publish -H "Authorization: Bearer dev-cms-token" -H "Content-Type: application/json" --data "@pruebas/publicar.json"
+
+8. Métricas del documento publicado
+curl.exe -i http://localhost:8080/api/v1/documents/DOCUMENT_ID/metrics -H "Authorization: Bearer dev-cms-token"
+
+9. Archivar
+curl.exe -i -X POST http://localhost:8080/api/v1/documents/DOCUMENT_ID/archive -H "Authorization: Bearer dev-cms-token"
+
+Errores
+10. Sin token: 401
+curl.exe -i http://localhost:8080/api/v1/templates
+
+11. Borrar un documento publicado o archivado: 409
+curl.exe -i -X DELETE http://localhost:8080/api/v1/documents/DOCUMENT_ID -H "Authorization: Bearer dev-cms-token"
+
+Vista previa en vivo: es un WebSocket, curl no sirve para probarlo (se prueba desde la consola).
+Dirección: ws://localhost:8080/api/v1/documents/DOCUMENT_ID/live-preview?token=dev-cms-token

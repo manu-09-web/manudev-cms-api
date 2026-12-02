@@ -1,0 +1,11 @@
+{
+  "name": "Bitacora tecnica",
+  "target_type": "DEV_BLOG",
+  "is_default": true,
+  "allow_published_edit": false,
+  "metadata_contract": [
+    {"field_key": "reading_time", "expected_type": "INT", "is_required": true},
+    {"field_key": "tags", "expected_type": "LIST", "is_required": false}
+  ],
+  "layout_structure": {"regions": ["header", "main_canvas", "footer"], "engine": "astro"}
+}

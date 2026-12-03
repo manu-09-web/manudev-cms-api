@@ -34,11 +34,23 @@
 
 ## PASO 3 DE 6: Modelado de Datos e Invariantes
 
-Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura (lo pone el sistema) y `@` no cambia después de crearse.
+Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura y `@` no cambia después de crearse.
 
 ### Entidad: `Plantilla`
 
-**Atributos:** `template_id` (!#@ UUIDv7), `name` (! String), `description` (? String), `target_type` (!@ Enum), `is_default` (? Boolean), `allow_published_edit` (!@ Boolean), `metadata_contract` (! List[1..N] de `{field_key, expected_type, is_required}`), `layout_structure` (! Object), `created_at` (!#@ Timestamp).
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `template_id` | UUIDv7 | `! # @` | Identificador de la plantilla |
+| `name` | String | `!` | Nombre de la plantilla |
+| `description` | String | `?` | Para qué sirve |
+| `target_type` | Enum | `! @` | Tipo de documento para el que es |
+| `is_default` | Boolean | `?` | Si es la plantilla por defecto |
+| `allow_published_edit` | Boolean | `! @` | Si sus documentos se pueden editar ya publicados |
+| `metadata_contract` | List[1..N] | `!` | Metadatos que pide. Cada uno lleva field_key, expected_type e is_required |
+| `layout_structure` | Object | `!` | Diseño del blog: colores, letra, cabecera, etc. |
+| `created_at` | Timestamp | `! # @` | Cuándo se creó |
 
 - **Invariante 1:** La última plantilla no se puede borrar, siempre tiene que quedar una.
 - **Invariante 2:** Solo puede haber una plantilla por defecto. La primera que se crea queda así sola, y en la base hay un índice único para que no haya dos.
@@ -49,7 +61,22 @@ Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura (lo pone el s
 
 **Estados:** `BORRADOR → EN_REVISION → PUBLICADO → ARCHIVADO`. También se permite `BORRADOR → PUBLICADO` y el regreso `EN_REVISION → BORRADOR`.
 
-**Atributos:** `document_id` (!#@ UUIDv7), `slug` (! String), `title` (! String), `content_type` (!@ Enum), `status` (!# Enum), `template_id` (! UUID), `frozen_template` (?# Object), `metadata_values` (? Object), `canvas_blocks` (! List[1..N]), `latest_review` (?# Object), `updated_at` (!# Timestamp), `published_at` (?# Timestamp).
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `document_id` | UUIDv7 | `! # @` | Identificador del documento |
+| `slug` | String | `!` | Parte final de su dirección en el blog |
+| `title` | String | `!` | Título |
+| `content_type` | Enum | `! @` | Tipo de documento |
+| `status` | Enum | `! #` | Estado en el que está |
+| `template_id` | UUID | `!` | Plantilla que usa |
+| `frozen_template` | Object | `? #` | Copia de la plantilla al publicar |
+| `metadata_values` | Object | `?` | Valores de los metadatos que pide la plantilla |
+| `canvas_blocks` | List[1..N] | `!` | Bloques del documento |
+| `latest_review` | Object | `? #` | Última revisión |
+| `updated_at` | Timestamp | `! #` | Última vez que se modificó |
+| `published_at` | Timestamp | `? #` | Cuándo se publicó |
 
 - **Invariante 1:** Un documento `PUBLICADO` nunca regresa a `BORRADOR` ni a `EN_REVISION`.
 - **Invariante 2:** Un documento `ARCHIVADO` ya no se puede editar ni cambiar de estado.
@@ -62,24 +89,56 @@ Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura (lo pone el s
 
 ### Objeto: `Bloque`
 
-**Atributos:** `block_id` (? String; si no llega, lo genera el sistema), `block_type` (! Enum), `order_index` (! Integer), `content_payload` (! Object), `style_config` (? Object).
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `block_id` | String | `?` | Identificador del bloque. Si no llega, lo genera el sistema |
+| `block_type` | Enum | `!` | Tipo de bloque |
+| `order_index` | Integer | `!` | Posición en el documento |
+| `content_payload` | Object | `!` | Contenido. Cambia según el tipo de bloque |
+| `style_config` | Object | `?` | Estilo propio del bloque |
 
 - **Invariante 1:** `order_index` va de 1 a N, sin repetirse ni saltarse números.
 
 ### Objeto: `Revision`
 
-**Atributos:** `report_id` (!# String), `findings` (! List[0..N] de Object), `audited_at` (!# Timestamp).
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `report_id` | String | `! #` | Identificador de la revisión |
+| `findings` | List[0..N] de Object | `!` | Observaciones encontradas |
+| `audited_at` | Timestamp | `! #` | Cuándo se revisó |
 
 ### Entidad: `Blog`
 
-**Atributos:** `title` (? String), `description` (? String), `author` (? String), `theme_template_id` (? UUID), `github_url` (? String), `linkedin_url` (? String), `portfolio_url` (? String). Todos tienen un valor por defecto.
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `title` | String | `?` | Título del blog |
+| `description` | String | `?` | Descripción del blog |
+| `author` | String | `?` | Autor |
+| `theme_template_id` | UUID | `?` | Plantilla elegida como tema |
+| `github_url` | String | `?` | Dirección de GitHub |
+| `linkedin_url` | String | `?` | Dirección de LinkedIn |
+| `portfolio_url` | String | `?` | Dirección del portafolio |
+
+Todos tienen un valor por defecto.
 
 - **Invariante 1:** `theme_template_id` debe ser una plantilla que exista.
 - **Invariante 2:** Las direcciones empiezan con `https://`.
 
 ### Entidad: `Usuario`
 
-**Atributos:** `email` (! String), `nombre` (! String), contraseña (! se guarda como hash `scrypt`, nunca en texto y nunca se devuelve).
+**Atributos:**
+
+| Atributo | Tipo | Símbolo | Qué es |
+|---|---|---|---|
+| `email` | String | `!` | Correo con el que entra |
+| `nombre` | String | `!` | Nombre de la persona |
+| `contraseña` | String | `!` | Se guarda como hash scrypt, nunca en texto, y nunca se devuelve |
 
 - **Invariante 1:** Si la base no tiene usuarios, el primero se crea con `ADMIN_EMAIL` y `ADMIN_PASSWORD` al primer intento de inicio de sesión.
 

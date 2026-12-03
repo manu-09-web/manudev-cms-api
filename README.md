@@ -1,12 +1,18 @@
-# manu.dev · CMS Core API
+# manu.dev · API del CMS
 
-CMS hecho desde cero: **plantillas** y **documentos por bloques** que pasan por
+Backend del CMS de manu.dev, hecho con **FastAPI** y **PostgreSQL** y organizado **por capas**.
+Maneja **plantillas** y **documentos por bloques** que pasan por
 borrador → revisión → publicado → archivado. Al publicar manda el documento al
-**Generador**, y las visitas las consulta a **Métricas**. Guarda todo en **PostgreSQL**.
+**Generador**, y las visitas las consulta a **Métricas**.
+
+- **Documentación de la API:** [PDF](docs/Especificacion_API_CMS_v2.pdf) · [Markdown](docs/Especificacion_API_CMS_v2.md)
+- **Frontend (panel):** [manudev-cms-panel](https://github.com/manu-09-web/manudev-cms-panel)
 
 | Puerto | Token de desarrollo | Base de datos |
 |---|---|---|
 | 8080 | `dev-cms-token` (variable `CMS_TOKEN`) | PostgreSQL (variable `DATABASE_URL`) |
+
+## Estructura (por capas)
 
 Cada petición recorre las capas en orden: **controller → service → repository**, y todas comparten los **models**.
 
@@ -33,14 +39,13 @@ manudev-cms-core/
 │   Auth           Auth        Usuario         Usuario
 │   Disponibilidad Disponib.   Disponibilidad  Disponibilidad
 │   —              Idempotencia Idempotencia   —
+├── docs/                         ← especificación de la API
 ├── config/        ajustes, basedatos, errores, respuestas, seguridad, ids
 ├── db/esquema.sql ← tablas (se crean solas al arrancar)
 └── pruebas/  +  pruebas-curl.txt
 ```
 
 ## Instalar (una sola vez)
-
-📄 **Documentación de la API:** [PDF](docs/Especificacion_API_CMS_v2.pdf) · [Markdown](docs/Especificacion_API_CMS_v2.md)
 
 ```powershell
 python -m venv .venv
@@ -87,12 +92,18 @@ Documentación interactiva: http://localhost:8080/docs · Pruebas: `pruebas-curl
 | `GET /api/v1/auth/me` | Quién tiene la sesión |
 | `POST /api/v1/documents/preview` | Vista previa por HTTP (la usa el panel; Vercel no mantiene WebSockets) |
 | `GET /api/v1/documents?q=&tag=` | Buscador por título/slug y por etiqueta (`metadata_values.tags`) |
+| `POST /api/v1/documents/{id}/duplicate` | Duplicar un documento como borrador |
+| `GET /api/v1/templates/presets` | Plantillas de ejemplo para crear con un clic |
+| `GET /api/v1/templates/options` | Opciones válidas de `layout_structure` (para el editor de plantillas) |
+| `POST /api/v1/templates/css` | CSS del blog para un `layout_structure` (vista previa) |
 | `GET` / `PUT /api/v1/blog` | Ajustes del blog: título, autor, redes y tema (`theme_template_id`) |
 | `GET /api/v1/blog/theme` | `layout_structure` de la plantilla elegida como tema (lo lee el Generador) |
+| `GET /api/v1/blog/theme.css` | CSS del blog con el tema elegido (lo usa el Generador) |
 | `POST /api/v1/blog/builds` | Publicar el blog: el Generador lo arma y lo sube a Vercel |
 | `GET /api/v1/blog/builds/latest` | Estado de la última publicación |
 | `GET /api/v1/blog/metrics?days=` | Visitas del blog: por día, por entrada y de dónde llegan |
 | `POST /api/v1/uploads` | Subir imagen a Vercel Blob (máx. 4 MB) |
+| `GET /api/v1/disponibilidad` | Estado de la API y de PostgreSQL (sin token) |
 
 Quién puede entrar: el panel usa la **sesión** del login; el Generador usa el **token de servicio** `CMS_TOKEN`.
 

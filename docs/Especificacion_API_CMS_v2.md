@@ -4,28 +4,28 @@
 
 ## PASO 1 DE 6: Contexto y Objetivo General
 
-**Servicio:** API de Gestión de Contenido (`manudev-cms-api`), hecha con FastAPI y PostgreSQL.
+**Servicio:** API de Gestión de Contenido (`manudev-cms-api`). Está hecha con FastAPI y PostgreSQL.
 
-**Objetivo:** Administrar el ciclo de vida de las plantillas y de los documentos escritos por bloques (borrador, revisión, publicado y archivado), entregar el contenido publicado al Generador para que arme el blog y consultar sus visitas a la API de Métricas.
+**Objetivo:** Con esta API se crean las plantillas y las entradas de mi blog. Cada entrada se escribe por bloques y pasa por borrador, revisión, publicado y archivado. Cuando publico una, la API le avisa al Generador para que vuelva a armar el blog, y las visitas se las pide a la API de Métricas.
 
 **Límites (No hace):**
 
-- No sirve el blog al público: eso lo hace el sitio estático que sube el Generador.
-- No compila ni sube el blog: se lo pide al Generador.
-- No guarda ni calcula visitas: las consulta a Métricas en el momento.
-- No guarda los archivos de imagen en su base de datos: los sube a Vercel Blob y conserva solo su dirección.
+- No muestra el blog a los lectores. Ellos ven las páginas que sube el Generador.
+- No arma ni sube el blog, solo le pide al Generador que lo haga.
+- No guarda visitas. Cada vez que se necesitan, se las pide a Métricas.
+- No guarda las imágenes en la base de datos. Se suben a Vercel Blob y aquí solo queda la dirección.
 
-**Consumidores:** Panel de administración (React), Generador de sitios estáticos, Agente revisor (opcional) y monitor de disponibilidad.
+**Consumidores:** el panel de administración (React), el Generador, un monitor que revisa si está encendida y, si algún día se conecta, el agente revisor.
 
 ## PASO 2 DE 6: Glosario de Sustantivos del Dominio
 
 | Entidad | Definición en este contexto | ID |
 |---|---|---|
 | `Plantilla` (Template) | Define cómo se ve el blog, qué metadatos pide cada documento y si se puede editar después de publicar. | `template_id` |
-| `Documento` (Document) | Una entrada escrita por bloques que pasa por distintos estados. | `document_id` |
+| `Documento` (Document) | Una entrada del blog. Se escribe por bloques y va cambiando de estado. | `document_id` |
 | `Bloque` (CanvasBlock) | Cada parte del documento: encabezado, párrafo, código, imagen, cita, lista, aviso, sección o separador. | `block_id` |
 | `Revision` (ReviewReport) | Observaciones encontradas al mandar un documento a revisión. | `report_id` |
-| `Blog` | Ajustes del sitio público: título, descripción, autor, redes y plantilla elegida como tema. Solo hay uno. | — |
+| `Blog` | Ajustes del sitio público: título, descripción, autor, redes y plantilla elegida como tema. Solo hay uno. | No lleva |
 | `Construccion` | Estado de la última vez que el Generador armó y subió el blog. Vive en el Generador. | `build_id` |
 | `Metricas` (MetricSnapshot) | Visitas de un documento, leídas de la API de Métricas. No se guardan aquí. | `metric_reference_id` |
 | `Imagen` | Archivo subido a Vercel Blob. | `pathname` |
@@ -34,14 +34,14 @@
 
 ## PASO 3 DE 6: Modelado de Datos e Invariantes
 
-*Simbología: `!` Obligatorio, `?` Opcional, `#` Solo lectura (lo genera el sistema), `@` Inmutable después de crearse.*
+Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura (lo pone el sistema) y `@` no cambia después de crearse.
 
 ### Entidad: `Plantilla`
 
 **Atributos:** `template_id` (!#@ UUIDv7), `name` (! String), `description` (? String), `target_type` (!@ Enum), `is_default` (? Boolean), `allow_published_edit` (!@ Boolean), `metadata_contract` (! List[1..N] de `{field_key, expected_type, is_required}`), `layout_structure` (! Object), `created_at` (!#@ Timestamp).
 
-- **Invariante 1:** Siempre existe al menos una plantilla una vez creada la primera: la última no se puede borrar.
-- **Invariante 2:** Solo una plantilla es la de por defecto. La primera que se crea lo es automáticamente, y la base de datos lo garantiza con un índice único.
+- **Invariante 1:** La última plantilla no se puede borrar, siempre tiene que quedar una.
+- **Invariante 2:** Solo puede haber una plantilla por defecto. La primera que se crea queda así sola, y en la base hay un índice único para que no haya dos.
 - **Invariante 3:** El nombre no se repite.
 - **Invariante 4:** Al borrar una plantilla, sus documentos en `BORRADOR` y `EN_REVISION` pasan a otra en la misma transacción.
 
@@ -52,9 +52,9 @@
 **Atributos:** `document_id` (!#@ UUIDv7), `slug` (! String), `title` (! String), `content_type` (!@ Enum), `status` (!# Enum), `template_id` (! UUID), `frozen_template` (?# Object), `metadata_values` (? Object), `canvas_blocks` (! List[1..N]), `latest_review` (?# Object), `updated_at` (!# Timestamp), `published_at` (?# Timestamp).
 
 - **Invariante 1:** Un documento `PUBLICADO` nunca regresa a `BORRADOR` ni a `EN_REVISION`.
-- **Invariante 2:** `ARCHIVADO` es terminal: ya no se puede editar.
+- **Invariante 2:** Un documento `ARCHIVADO` ya no se puede editar ni cambiar de estado.
 - **Invariante 3:** Un documento `PUBLICADO` o `ARCHIVADO` no se borra.
-- **Invariante 4:** Al publicar se guarda una copia de la plantilla en `frozen_template`, para que cambiarla o borrarla después no afecte al documento.
+- **Invariante 4:** Al publicar se guarda una copia de la plantilla en `frozen_template`, así el documento no se descompone si después se cambia o se borra la plantilla.
 - **Invariante 5:** Un `PUBLICADO` solo se edita si su `frozen_template` tiene `allow_published_edit = true`. Aun así, no puede cambiar su slug ni su plantilla.
 - **Invariante 6:** Editar un documento `EN_REVISION` lo regresa a `BORRADOR`.
 - **Invariante 7:** Para publicar, deben estar llenos todos los metadatos que la plantilla marca como obligatorios.
@@ -98,7 +98,7 @@
 | `content_type` | string | Los mismos valores que `target_type` | `DEV_BLOG` |
 | `status` | string | `BORRADOR`, `EN_REVISION`, `PUBLICADO` o `ARCHIVADO` | `BORRADOR` |
 | `is_default` | boolean | Por defecto `false` | `true` |
-| `allow_published_edit` | boolean | — | `false` |
+| `allow_published_edit` | boolean | `true` o `false` | `false` |
 | `metadata_contract` | array | Lista no vacía de reglas | `[{"field_key": "tags", "expected_type": "LIST", "is_required": false}]` |
 | `expected_type` | string | `STRING`, `INT`, `FLOAT`, `BOOLEAN` o `LIST` | `LIST` |
 | `layout_structure` | object | Estética del blog. Los valores válidos los da `GET /templates/options` | `{"accent": "#2563eb", "header": "centered"}` |
@@ -127,7 +127,7 @@
 | `SECTION` | `title` |
 | `LIST` | `items` (lista de textos), `ordered` |
 | `CALLOUT` | `variant` (`info`, `tip`, `warning` o `danger`), `title`, `text` |
-| `DIVIDER` | — |
+| `DIVIDER` | No lleva |
 
 ## PASO 5 DE 6: Especificación de Endpoints
 
@@ -204,7 +204,7 @@
 
 - **Ruta:** `GET /api/v1/documents/{document_id}/live-preview?token=` (WebSocket)
 - **Actor:** Cliente que admita WebSocket
-- **Operación:** Conexión persistente con latido cada 30 s. No guarda los cambios.
+- **Operación:** La conexión se queda abierta y cada 30 s se revisa que siga viva. No guarda los cambios.
 - **Reglas:** Se cierra con 4401 si el token no es válido, 4404 si el documento no existe y 4409 si ya no se puede editar.
 - **Entra:** `session_id`, `delta_canvas_blocks[]`, `delta_metadata_values?{}`.
 - **Sale:** `session_id`, `rendered_preview_payload`, `sync_timestamp`.
@@ -265,7 +265,7 @@
 
 - **Ruta:** `GET /api/v1/documents/{document_id}/metrics`
 - **Actor:** Panel
-- **Operación:** Pasamanos a la API de Métricas, 15 s de espera y sin caché.
+- **Operación:** Se le pregunta a la API de Métricas, con 15 s de espera. No se guarda la respuesta.
 - **Reglas:** 404 si no existe; 409 si nunca se ha publicado; 422 si el rango de fechas está al revés; 504 si Métricas no responde a tiempo.
 - **Entra:** `?date_from`, `?date_to` (por defecto, los últimos 30 días).
 - **Sale (200):** `document_id`, `metric_reference_id`, `desde`, `hasta`, `views_total`, `unique_visitors`. Los campos `avg_dwell_time_sec`, `bounce_rate_bp`, `conversion_rate_bp`, `ad_impressions` y `post_lifecycle_stage` llegan en `null`, porque Métricas todavía no los mide.
@@ -328,34 +328,29 @@
 
 | Vecino | Rol | Obligación impuesta | Prio |
 |---|---|---|---|
-| **PostgreSQL (Neon)** | Soporte (fuente de verdad) | Guardar plantillas, documentos, usuarios y ajustes del blog. | 1 |
+| **PostgreSQL (Neon)** | Soporte | Guardar plantillas, documentos, usuarios y ajustes del blog. | 1 |
 | **Panel de administración** | Consumidor / Productor | Iniciar sesión, mandar `Idempotency-Key` al crear, revisar, publicar y archivar, y respetar los bloqueos de edición. | 1 |
 | **Generador** | Consumidor / Worker | Aceptar la petición con 202, leer lo publicado con el token de servicio, armar el blog, subirlo e informar su estado. | 2 |
-| **API de Métricas** | Soporte (fuente de verdad) | Responder las visitas por slug y del blog completo en menos de 15 s. | 2 |
+| **API de Métricas** | Soporte | Responder las visitas por slug y del blog completo en menos de 15 s. | 2 |
 | **Vercel Blob** | Soporte | Guardar las imágenes y devolver su dirección pública. | 3 |
 | **Agente revisor** | Productor (opcional) | Recibir el documento y mandar su dictamen a la ruta 10. Si no está configurado, el CMS hace una revisión local. | 3 |
 
-## Anexo A: Organización del código por capas
+## Anexo A: Cómo está organizado el código
 
-Cada petición recorre las capas en este orden: **controller → service → repository**. Los `models` los comparten todas.
+El proyecto está separado por capas y cada una tiene su carpeta:
 
-| Capa | Archivos | Responsabilidad |
-|---|---|---|
-| Controller | `controllers/` | Recibe la petición HTTP, llama al service y responde. |
-| Service | `services/` | Valida los datos y aplica las invariantes del Paso 3. |
-| Repository | `repositories/` | Lee y escribe en PostgreSQL o en otro servicio. |
-| Model | `models/` | Define cómo son los datos, un archivo por entidad. |
+- `controllers/` recibe la petición HTTP, llama al service y regresa la respuesta.
+- `services/` revisa los datos y aplica las invariantes del Paso 3.
+- `repositories/` lee y guarda en PostgreSQL, o llama a los otros servicios.
+- `models/` tiene cómo son los datos, con un archivo por entidad.
 
-**Ejemplo, al publicar un documento:** `PublicacionController` recibe la petición; `PublicacionService` revisa el estado y los metadatos y congela la plantilla; `DocumentoRepository` lo guarda, y `GeneradorRepository` pide rearmar el blog.
+Una petición siempre va del controller al service y del service al repository. Por ejemplo, cuando publico una entrada, `PublicacionController` recibe la petición y se la pasa a `PublicacionService`, que revisa el estado y los metadatos y guarda la copia de la plantilla. Después `DocumentoRepository` guarda el documento y `GeneradorRepository` pide que se arme el blog.
 
-**Tablas:** `plantillas`, `documentos`, `usuarios`, `ajustes_blog` y `claves_idempotencia` (en `db/esquema.sql`).
+Las tablas son `plantillas`, `documentos`, `usuarios`, `ajustes_blog` y `claves_idempotencia`, y están en `db/esquema.sql`.
 
-## Anexo B: Diferencias con el diseño original
+## Anexo B: Qué cambió del diseño original
 
-| Diseño original | Lo implementado | Motivo |
-|---|---|---|
-| El agente revisor es siempre externo | Si `REVISOR_URL` está vacío, el CMS busca bloques vacíos, espacios dobles, palabras repetidas, imágenes sin `alt`, código sin lenguaje y falta de encabezados | No existe ese servicio todavía |
-| Un servidor aparte hace la vista previa | El CMS convierte los bloques a HTML | No existe ese servicio todavía |
-| Vista previa solo por WebSocket | Se agregó la ruta 8b por HTTP | El panel se despliega en Vercel |
-| Al publicar se manda el documento al pipeline | Se pide rearmar el blog y el Generador lee lo publicado | La portada y el RSS cambian con cada entrada |
-| Métricas con rebote, conversión y anuncios | Esos campos llegan en `null` | Métricas no los mide, y no se inventan datos |
+- **Agente revisor:** en el diseño era un servicio externo, pero todavía no existe. Mientras tanto el CMS hace una revisión sencilla: busca bloques vacíos, espacios dobles, palabras repetidas, imágenes sin `alt`, código sin lenguaje y si faltan encabezados. Si se llena `REVISOR_URL`, se usa el externo.
+- **Vista previa:** iba a estar en un servidor aparte que tampoco existe, así que el mismo CMS convierte los bloques a HTML. También agregué la ruta 8b por HTTP, porque el panel va en Vercel y ahí no se mantiene la conexión del WebSocket.
+- **Publicar:** antes se mandaba el documento al Generador. Ahora solo se le avisa y él lee todo lo publicado, porque la portada y el RSS también cambian con cada entrada.
+- **Métricas:** el rebote, la conversión y los anuncios llegan en `null`, porque la API de Métricas no los mide.

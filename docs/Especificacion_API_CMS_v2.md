@@ -6,7 +6,7 @@
 
 **Servicio:** API de Gestión de Contenido (`manudev-cms-api`). Está hecha con FastAPI y PostgreSQL.
 
-**Objetivo:** Con esta API se crean las plantillas y las entradas de mi blog. Cada entrada se escribe por bloques y pasa por borrador, revisión, publicado y archivado. Cuando publico una, la API le avisa al Generador para que vuelva a armar el blog, y las visitas se las pide a la API de Métricas.
+**Objetivo:** Con esta API se crean las plantillas y las entradas del blog. Cada entrada se escribe por bloques y pasa por borrador, revisión, publicado y archivado. Al publicar una, la API le avisa al Generador para que vuelva a armar el blog, y las visitas se las pide a la API de Métricas.
 
 **Límites (No hace):**
 
@@ -34,7 +34,7 @@
 
 ## PASO 3 DE 6: Modelado de Datos e Invariantes
 
-Símbolos que uso: `!` obligatorio, `?` opcional, `#` solo lectura y `@` no cambia después de crearse.
+Símbolos: `!` obligatorio, `?` opcional, `#` solo lectura y `@` no cambia después de crearse.
 
 ### Entidad: `Plantilla`
 
@@ -394,22 +394,25 @@ Todos tienen un valor por defecto.
 | **Vercel Blob** | Soporte | Guardar las imágenes y devolver su dirección pública. | 3 |
 | **Agente revisor** | Productor (opcional) | Recibir el documento y mandar su dictamen a la ruta 10. Si no está configurado, el CMS hace una revisión local. | 3 |
 
-## Anexo A: Cómo está organizado el código
+## Anexo A: Organización del código por capas
 
-El proyecto está separado por capas y cada una tiene su carpeta:
+Cada petición recorre las capas en este orden: controller, service y repository. Los models los usan todas.
 
-- `controllers/` recibe la petición HTTP, llama al service y regresa la respuesta.
-- `services/` revisa los datos y aplica las invariantes del Paso 3.
-- `repositories/` lee y guarda en PostgreSQL, o llama a los otros servicios.
-- `models/` tiene cómo son los datos, con un archivo por entidad.
+| Capa | Carpeta | Responsabilidad |
+|---|---|---|
+| Controller | `controllers/` | Recibe la petición HTTP, llama al service y responde. |
+| Service | `services/` | Valida los datos y aplica las invariantes del Paso 3. |
+| Repository | `repositories/` | Lee y escribe en PostgreSQL o en otro servicio. |
+| Model | `models/` | Define cómo son los datos, un archivo por entidad. |
 
-Una petición siempre va del controller al service y del service al repository. Por ejemplo, cuando publico una entrada, `PublicacionController` recibe la petición y se la pasa a `PublicacionService`, que revisa el estado y los metadatos y guarda la copia de la plantilla. Después `DocumentoRepository` guarda el documento y `GeneradorRepository` pide que se arme el blog.
+**Tablas:** `plantillas`, `documentos`, `usuarios`, `ajustes_blog` y `claves_idempotencia` (en `db/esquema.sql`).
 
-Las tablas son `plantillas`, `documentos`, `usuarios`, `ajustes_blog` y `claves_idempotencia`, y están en `db/esquema.sql`.
+## Anexo B: Diferencias con el diseño original
 
-## Anexo B: Qué cambió del diseño original
-
-- **Agente revisor:** en el diseño era un servicio externo, pero todavía no existe. Mientras tanto el CMS hace una revisión sencilla: busca bloques vacíos, espacios dobles, palabras repetidas, imágenes sin `alt`, código sin lenguaje y si faltan encabezados. Si se llena `REVISOR_URL`, se usa el externo.
-- **Vista previa:** iba a estar en un servidor aparte que tampoco existe, así que el mismo CMS convierte los bloques a HTML. También agregué la ruta 8b por HTTP, porque el panel va en Vercel y ahí no se mantiene la conexión del WebSocket.
-- **Publicar:** antes se mandaba el documento al Generador. Ahora solo se le avisa y él lee todo lo publicado, porque la portada y el RSS también cambian con cada entrada.
-- **Métricas:** el rebote, la conversión y los anuncios llegan en `null`, porque la API de Métricas no los mide.
+| Diseño original | Lo implementado | Motivo |
+|---|---|---|
+| El agente revisor es externo | El CMS hace una revisión básica si `REVISOR_URL` está vacío | Ese servicio todavía no existe |
+| Un servidor aparte hace la vista previa | El CMS convierte los bloques a HTML | Ese servicio todavía no existe |
+| Vista previa solo por WebSocket | También por HTTP (ruta 8b) | Vercel no mantiene la conexión |
+| Al publicar se manda el documento | Se pide rearmar el blog y el Generador lee lo publicado | La portada y el RSS cambian con cada entrada |
+| Métricas con rebote, conversión y anuncios | Esos campos llegan en `null` | Métricas no los mide |
